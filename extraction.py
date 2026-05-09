@@ -1,5 +1,6 @@
 import os
 import cv2
+
 video_path=r"C:\Users\saran\ai bg remover project\input\input.mp4"
 cap = cv2.VideoCapture(video_path)
 if not os.path.exists("frames"):

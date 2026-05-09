@@ -1,36 +1,37 @@
 import os
 from pathlib import Path
 from rembg import remove
+from tqdm import tqdm
 
-frames_folder= Path("frames")
-processed_folder = Path("processed_frames")
-processed_folder.mkdir(exist_ok=True)
+BASE_DIR = Path(__file__).resolve().parent
+FRAMES_DIR = BASE_DIR / "frames"
+PROC_DIR = BASE_DIR / "processed_frames"
 
-valid_exts = {".jpg",".jpeg",".png",".bmp",".tiff"}
+if not PROC_DIR.exists():
+    PROC_DIR.mkdir(parents=True, exist_ok=True)
 
-for i,frame_path in enumerate(sorted(frames_folder.iterdir())):
-    if frame_path.suffix.lower() not in valid_exts:
-        continue
+frame_files = sorted([f for f in os.listdir(FRAMES_DIR) if f.endswith('.jpg') or f.endswith('.png')])
+
+if not frame_files:
+    print("No frames found to process.")
+    exit(0)
+
+print(f"Removing background for {len(frame_files)} frames...")
+
+# We use tqdm to display a progress bar
+for frame_file in tqdm(frame_files):
+    input_path = FRAMES_DIR / frame_file
+    output_path = PROC_DIR / f"{Path(frame_file).stem}.png"
     
     try:
-        with open(frame_path, "rb") as f:
-            input_bytes = f.read()
-
-        output_bytes = remove(input_bytes)
-            
+        with open(input_path, 'rb') as i:
+            input_data = i.read()
         
-        out_name = frame_path.stem + ".png"
-        out_path = processed_folder / out_name
-        with open(out_path, "wb") as f:
-            f.write(output_bytes)
-
-        # progress print
-        if (i + 1) % 50 == 0:
-            print(f"Processed {i + 1} frames...")
-    
+        output_data = remove(input_data)
+        
+        with open(output_path, 'wb') as o:
+            o.write(output_data)
     except Exception as e:
-        print(f"Error processing {frame_path.name}: {e}")
-        # optional: continue to next frame
-        continue
+        print(f"Failed to process {frame_file}: {e}")
 
-print(f"Done — processed frames saved to: {processed_folder}")
+print("Background removal complete.")
